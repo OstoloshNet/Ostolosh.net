@@ -241,8 +241,12 @@ h3 { font: 600 1.02rem/1.3 var(--f-body); }
 .frame { width: 100%; height: 520px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
 
 /* Community */
-.comm { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 16px; }
+.comm { display: grid; gap: 16px; }
+.comm .card { display: flex; flex-direction: column; align-items: flex-start; }
 .comm .card p { color: var(--muted); margin: 8px 0 18px; }
+.comm .btn { margin-top: auto; }
+@media (min-width: 720px) { .comm { grid-template-columns: 1fr 1fr; } .comm .card:last-child { grid-column: 1 / -1; } }
+@media (min-width: 1020px) { .comm { grid-template-columns: repeat(3, 1fr); } .comm .card:last-child { grid-column: auto; } }
 .comm .card.viber-card { border-color: color-mix(in srgb, var(--viber) 55%, var(--line)); }
 
 /* Contacts */
@@ -441,12 +445,17 @@ footer { margin-top: 64px; padding-top: 22px; border-top: 1px solid var(--line);
       <div class="comm">
         <div class="card viber-card">
           <h3 data-i18n="viberT">Канал у Viber</h3>
-          <p data-i18n="viberTxt">Аварії, планові роботи й оголошення. Повідомлення приходить, щойно ми його опублікуємо.</p>
+          <p data-i18n="viberTxt">Лише наші оголошення: аварії, планові роботи, новини. Повідомлення приходить, щойно ми його опублікуємо.</p>
           <a class="btn viber" id="viberBtn" href="https://invite.viber.com/?g2=AQAjV1S5WTbuzFdSpJZfVV3cjSpbXGIQ0LYCEzOAxRCClBnQK2gZXDN5L%2FBnuGkW" target="_blank" rel="noopener" data-i18n="viberBtn">Підписатися на канал</a>
+        </div>
+        <div class="card viber-card">
+          <h3 data-i18n="talkT">Спільнота у Viber</h3>
+          <p data-i18n="talkTxt">Тут спілкуються абоненти: пишіть, запитуйте, діліться фото.</p>
+          <a class="btn viber" id="talkBtn" href="https://invite.viber.com/?g2=AQAwp%2FJzARNqSki6Q4phdshfaDl3GIMJzYwD3BQjKJSAXQRBxhTXQI0M17oeBhdW" target="_blank" rel="noopener" data-i18n="talkBtn">Приєднатися до спільноти</a>
         </div>
         <div class="card">
           <h3>Facebook</h3>
-          <p data-i18n="fbTxt">Усі оголошення також публікуються на нашій сторінці.</p>
+          <p data-i18n="fbTxt">Новини на нашій сторінці.</p>
           <a class="btn fb" id="fbBtn2" href="https://www.facebook.com/ostolosh.net" target="_blank" rel="noopener" data-i18n="fbBtn">Сторінка у Facebook</a>
         </div>
       </div>
@@ -512,7 +521,8 @@ footer { margin-top: 64px; padding-top: 22px; border-top: 1px solid var(--line);
   /* ===== Settings: change these on your own server ===== */
   var CONFIG = {
     cabinetUrl: "http://cabinet.ostolosh.net",
-    viberUrl: "https://invite.viber.com/?g2=AQAjV1S5WTbuzFdSpJZfVV3cjSpbXGIQ0LYCEzOAxRCClBnQK2gZXDN5L%2FBnuGkW",
+    viberUrl: "https://invite.viber.com/?g2=AQAjV1S5WTbuzFdSpJZfVV3cjSpbXGIQ0LYCEzOAxRCClBnQK2gZXDN5L%2FBnuGkW", // channel: only our announcements
+    talkUrl: "https://invite.viber.com/?g2=AQAwp%2FJzARNqSki6Q4phdshfaDl3GIMJzYwD3BQjKJSAXQRBxhTXQI0M17oeBhdW", // community: subscribers talk to each other
     facebookUrl: "https://www.facebook.com/ostolosh.net",
     noticesUrl: "https://ostolosh-notify.ostolosh.workers.dev/notices", // outages and announcements, see README.md
     newsUrl: "news.json",                       // file produced by news-sync.py
@@ -550,8 +560,9 @@ footer { margin-top: 64px; padding-top: 22px; border-top: 1px solid var(--line);
       tip1: "Підключіть пристрій кабелем, а не через Wi-Fi.", tip2: "Зупиніть завантаження, відео й оновлення на інших пристроях.",
       tip3: "Зробіть 2–3 заміри й запишіть найгірший результат.", tip4: "Якщо швидкість нижча за тариф, зателефонуйте в підтримку й назвіть результат.",
       cfNote: "Показує також затримку й втрати пакетів",
-      commT: "Будьте на зв’язку", viberT: "Канал у Viber", viberTxt: "Аварії, планові роботи й оголошення. Повідомлення приходить, щойно ми його опублікуємо.", viberBtn: "Підписатися на канал",
-      fbTxt: "Усі оголошення також публікуються на нашій сторінці.",
+      commT: "Будьте на зв’язку", viberT: "Канал у Viber", viberTxt: "Лише наші оголошення: аварії, планові роботи, новини. Повідомлення приходить, щойно ми його опублікуємо.", viberBtn: "Підписатися на канал",
+      talkT: "Спільнота у Viber", talkTxt: "Тут спілкуються абоненти: пишіть, запитуйте, діліться фото.", talkBtn: "Приєднатися до спільноти",
+      fbTxt: "Новини на нашій сторінці.",
       phWork: "роб.", phMob: "моб.", writeViber: "Написати у Viber",
       contT: "Контакти", hoursT: "Години роботи", hMonFri: "Понеділок – п’ятниця", hSat: "Субота", hDaysOff: "Неділя, державні та церковні свята вихідні.",
       cabT: "Особовий кабінет", cabTxt: "Баланс, платежі та дані вашого підключення.", legal: "ФОП Остолош В. В.",
@@ -593,8 +604,9 @@ footer { margin-top: 64px; padding-top: 22px; border-top: 1px solid var(--line);
       tip1: "Connect your device by cable instead of Wi-Fi.", tip2: "Pause downloads, video and updates on other devices.",
       tip3: "Run 2–3 tests and note the worst result.", tip4: "If the speed is below your plan, call support and tell us the result.",
       cfNote: "Also shows latency and packet loss",
-      commT: "Stay in touch", viberT: "Viber channel", viberTxt: "Outages, planned works and announcements. You get a message as soon as we post it.", viberBtn: "Follow the channel",
-      fbTxt: "All announcements are also posted on our page.",
+      commT: "Stay in touch", viberT: "Viber channel", viberTxt: "Only our announcements: outages, planned works, news. You get a message as soon as we post it.", viberBtn: "Follow the channel",
+      talkT: "Viber community", talkTxt: "Subscribers talk here: write, ask questions, share photos.", talkBtn: "Join the community",
+      fbTxt: "News on our page.",
       phWork: "Office", phMob: "Mobile", writeViber: "Message on Viber",
       contT: "Contacts", hoursT: "Opening hours", hMonFri: "Monday – Friday", hSat: "Saturday", hDaysOff: "Sundays and public and church holidays are days off.",
       cabT: "My account", cabTxt: "Balance, payments and your connection details.", legal: "Sole proprietor V. Ostolosh",
@@ -914,6 +926,7 @@ footer { margin-top: 64px; padding-top: 22px; border-top: 1px solid var(--line);
   var cab = safeUrl(CONFIG.cabinetUrl) || (/^http:\/\//.test(CONFIG.cabinetUrl) ? CONFIG.cabinetUrl : null);
   if (cab) $$("a[href^='http://cabinet']").forEach(function (a) { a.href = cab; });
   var vb = safeUrl(CONFIG.viberUrl); if (vb) $("#viberBtn").href = vb;
+  var talk = safeUrl(CONFIG.talkUrl); if (talk) $("#talkBtn").href = talk;
   var fb = safeUrl(CONFIG.facebookUrl); if (fb) { var fb1 = $("#fbBtn"), fb2 = $("#fbBtn2"); if (fb1) fb1.href = fb; if (fb2) fb2.href = fb; }
 
   /* Speed test embed */
