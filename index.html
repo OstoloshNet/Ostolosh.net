@@ -112,6 +112,18 @@ h1, h2 { font-family: var(--f-display); font-weight: 600; text-wrap: balance; le
 .nav a { white-space: nowrap; text-decoration: none; color: var(--muted); font-weight: 500; font-size: 0.95rem; padding: 8px 14px; border-radius: 999px; border: 1px solid transparent; }
 .nav a:hover { color: var(--ink); border-color: var(--line); background: var(--surface); }
 
+/* Notices: outages, planned works and announcements sent from admin/. The tape marks what affects the connection. */
+.notices { display: grid; gap: 12px; }
+.notices:not(:empty) { margin-top: 10px; }
+.notice { position: relative; overflow: hidden; padding: 18px 20px; border: 1px solid var(--edge); border-radius: 14px; background: var(--surface); }
+.notice.outage, .notice.works { padding-top: 26px; }
+.notice.outage::before, .notice.works::before { content: ""; position: absolute; inset: 0 0 auto; height: 8px; background: repeating-linear-gradient(-45deg, #111 0 9px, #FFD400 9px 18px); }
+.notice.outage { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.notice.outage :focus-visible { outline-color: var(--accent-ink); }
+.notice.works { background: var(--accent-soft); }
+.notice h2 { font: 600 1.12rem/1.35 var(--f-body); letter-spacing: 0; }
+.notice p { margin-top: 6px; max-width: 75ch; white-space: pre-line; overflow-wrap: anywhere; }
+
 /* Buttons */
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 12px 20px; border-radius: 10px; border: 1px solid var(--edge); background: var(--surface); color: var(--ink); font: 600 0.98rem/1.2 var(--f-body); text-decoration: none; cursor: pointer; text-align: center; }
 .btn:hover { border-color: var(--ink); }
@@ -309,6 +321,7 @@ footer { margin-top: 64px; padding-top: 22px; border-top: 1px solid var(--line);
     <a href="#community" data-i18n="navComm">Viber</a>
     <a href="#contact" data-i18n="navContact">Контакти</a>
   </nav>
+  <div class="notices" id="notices" aria-live="polite"></div>
 
   <main id="top">
     <div class="hero">
@@ -427,9 +440,9 @@ footer { margin-top: 64px; padding-top: 22px; border-top: 1px solid var(--line);
       </div>
       <div class="comm">
         <div class="card viber-card">
-          <h3 data-i18n="viberT">Група у Viber</h3>
-          <p data-i18n="viberTxt">Оперативні повідомлення про роботи на мережі та відповіді на поширені запитання.</p>
-          <a class="btn viber" id="viberBtn" href="https://invite.viber.com/?g=1gyybAvqcEeHzqnvGdsdl2SpwuPCRLwx" target="_blank" rel="noopener" data-i18n="viberBtn">Приєднатися до групи</a>
+          <h3 data-i18n="viberT">Канал у Viber</h3>
+          <p data-i18n="viberTxt">Аварії, планові роботи й оголошення. Повідомлення приходить, щойно ми його опублікуємо.</p>
+          <a class="btn viber" id="viberBtn" href="https://invite.viber.com/?g2=AQAjV1S5WTbuzFdSpJZfVV3cjSpbXGIQ0LYCEzOAxRCClBnQK2gZXDN5L%2FBnuGkW" target="_blank" rel="noopener" data-i18n="viberBtn">Підписатися на канал</a>
         </div>
         <div class="card">
           <h3>Facebook</h3>
@@ -499,8 +512,9 @@ footer { margin-top: 64px; padding-top: 22px; border-top: 1px solid var(--line);
   /* ===== Settings: change these on your own server ===== */
   var CONFIG = {
     cabinetUrl: "http://cabinet.ostolosh.net",
-    viberUrl: "https://invite.viber.com/?g=1gyybAvqcEeHzqnvGdsdl2SpwuPCRLwx",
+    viberUrl: "https://invite.viber.com/?g2=AQAjV1S5WTbuzFdSpJZfVV3cjSpbXGIQ0LYCEzOAxRCClBnQK2gZXDN5L%2FBnuGkW",
     facebookUrl: "https://www.facebook.com/ostolosh.net",
+    noticesUrl: "https://ostolosh-notify.ostolosh.workers.dev/notices", // outages and announcements, see README.md
     newsUrl: "news.json",                       // file produced by news-sync.py
     contactUrl: "contact.php",                             // e.g. "contact.php" (see contact.php, it forwards to Telegram)
     speedtestEmbedUrl: "",                      // e.g. "/speedtest/" for a self-hosted LibreSpeed
@@ -511,6 +525,7 @@ footer { margin-top: 64px; padding-top: 22px; border-top: 1px solid var(--line);
     uk: {
       langLabel: "Мова",
       navNews: "Новини", navPay: "Оплата", navSpeed: "Швидкість", navComm: "Viber", navContact: "Контакти",
+      nOutage: "Аварія", nWorks: "Планові роботи", nInfo: "Оголошення", nAll: "усі села", nEta: "Плануємо відновити до {t}.", nMore: "Оновлення у Viber-каналі",
       heroEye: "Інтернет-провайдер",
       heroH1: "Кабінет, оплата й підтримка в одному місці",
       heroLead: "Увійдіть в особовий кабінет, сплатіть послуги онлайн або зв’яжіться з технічною підтримкою.",
@@ -535,7 +550,7 @@ footer { margin-top: 64px; padding-top: 22px; border-top: 1px solid var(--line);
       tip1: "Підключіть пристрій кабелем, а не через Wi-Fi.", tip2: "Зупиніть завантаження, відео й оновлення на інших пристроях.",
       tip3: "Зробіть 2–3 заміри й запишіть найгірший результат.", tip4: "Якщо швидкість нижча за тариф, зателефонуйте в підтримку й назвіть результат.",
       cfNote: "Показує також затримку й втрати пакетів",
-      commT: "Будьте на зв’язку", viberT: "Група у Viber", viberTxt: "Оперативні повідомлення про роботи на мережі та відповіді на поширені запитання.", viberBtn: "Приєднатися до групи",
+      commT: "Будьте на зв’язку", viberT: "Канал у Viber", viberTxt: "Аварії, планові роботи й оголошення. Повідомлення приходить, щойно ми його опублікуємо.", viberBtn: "Підписатися на канал",
       fbTxt: "Усі оголошення також публікуються на нашій сторінці.",
       phWork: "роб.", phMob: "моб.", writeViber: "Написати у Viber",
       contT: "Контакти", hoursT: "Години роботи", hMonFri: "Понеділок – п’ятниця", hSat: "Субота", hDaysOff: "Неділя, державні та церковні свята вихідні.",
@@ -553,6 +568,7 @@ footer { margin-top: 64px; padding-top: 22px; border-top: 1px solid var(--line);
     en: {
       langLabel: "Language",
       navNews: "News", navPay: "Payments", navSpeed: "Speed test", navComm: "Viber", navContact: "Contacts",
+      nOutage: "Outage", nWorks: "Planned works", nInfo: "Notice", nAll: "all villages", nEta: "We expect to restore it by {t}.", nMore: "Updates in our Viber channel",
       heroEye: "Internet service provider",
       heroH1: "Your account, payments and support in one place",
       heroLead: "Sign in to your account, pay for services online or contact technical support.",
@@ -577,7 +593,7 @@ footer { margin-top: 64px; padding-top: 22px; border-top: 1px solid var(--line);
       tip1: "Connect your device by cable instead of Wi-Fi.", tip2: "Pause downloads, video and updates on other devices.",
       tip3: "Run 2–3 tests and note the worst result.", tip4: "If the speed is below your plan, call support and tell us the result.",
       cfNote: "Also shows latency and packet loss",
-      commT: "Stay in touch", viberT: "Viber group", viberTxt: "Quick notices about network work and answers to common questions.", viberBtn: "Join the group",
+      commT: "Stay in touch", viberT: "Viber channel", viberTxt: "Outages, planned works and announcements. You get a message as soon as we post it.", viberBtn: "Follow the channel",
       fbTxt: "All announcements are also posted on our page.",
       phWork: "Office", phMob: "Mobile", writeViber: "Message on Viber",
       contT: "Contacts", hoursT: "Opening hours", hMonFri: "Monday – Friday", hSat: "Saturday", hDaysOff: "Sundays and public and church holidays are days off.",
@@ -674,6 +690,54 @@ footer { margin-top: 64px; padding-top: 22px; border-top: 1px solid var(--line);
     txt.textContent = msg;
     box.classList.toggle("open", open);
   }
+
+  /* Notices. If the service does not answer, the page simply shows none */
+  var notices = [];
+  function kyivFormat(ms, options) {
+    var locale = lang === "uk" ? "uk-UA" : "en-GB", zones = [CONFIG.timezone, "Europe/Kiev"];
+    for (var i = 0; i < zones.length; i++) {
+      try { return new Intl.DateTimeFormat(locale, Object.assign({ timeZone: zones[i] }, options)).format(ms); } catch (e) {}
+    }
+    return "";
+  }
+  function dayOf(ms) { return kyivFormat(ms, { day: "numeric", month: "long" }); }
+  function timeOf(ms) { return kyivFormat(ms, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }); }
+  function noticeTime(n) {
+    if (n.kind === "works") return dayOf(n.starts) + ", " + timeOf(n.starts) + (dayOf(n.starts) === dayOf(n.ends) ? "–" : " – " + dayOf(n.ends) + ", ") + timeOf(n.ends);
+    if (n.kind === "outage" && n.ends > Date.now()) return t("nEta", { t: (dayOf(n.ends) === dayOf(Date.now()) ? "" : dayOf(n.ends) + ", ") + timeOf(n.ends) });
+    return "";
+  }
+  function renderNotices() {
+    var box = $("#notices"), names = { outage: "nOutage", works: "nWorks", info: "nInfo" };
+    box.textContent = "";
+    notices.forEach(function (n) {
+      if (!names[n.kind] || (n.kind !== "outage" && n.ends <= Date.now())) return;
+      var all = !n.villages.length || n.villages.length === VILLAGES.length;
+      var where = all ? (n.kind === "info" ? "" : t("nAll")) : n.villages.map(function (name) {
+        var v = VILLAGES.filter(function (x) { return x.n.uk === name; })[0];
+        return v ? v.n[lang] : name;
+      }).join(", ");
+      var card = el("div", "notice " + n.kind), when = noticeTime(n);
+      card.appendChild(el("h2", "", t(names[n.kind]) + (where ? ": " + where : "")));
+      if (when && n.kind === "works") card.appendChild(el("p", "", when));
+      if (n.text) card.appendChild(el("p", "", n.text)).lang = "uk";
+      if (when && n.kind === "outage") card.appendChild(el("p", "", when));
+      if (n.kind === "outage") {
+        var more = el("a", "", t("nMore"));
+        more.href = $("#viberBtn").href; more.target = "_blank"; more.rel = "noopener";
+        card.appendChild(el("p")).appendChild(more);
+      }
+      box.appendChild(card);
+    });
+  }
+  function loadNotices() {
+    fetch(CONFIG.noticesUrl)
+      .then(function (r) { if (!r.ok) throw new Error("no notices"); return r.json(); })
+      .then(function (d) { notices = d.items || []; renderNotices(); })
+      .catch(function () {});
+  }
+  /* People come back to a tab opened during an outage: show what is true now */
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) loadNotices(); });
 
   /* Villages */
   function renderVillages() {
@@ -799,7 +863,7 @@ footer { margin-top: 64px; padding-top: 22px; border-top: 1px solid var(--line);
     $$("[data-i18n]").forEach(function (n) { n.textContent = t(n.dataset.i18n); });
     $$("[data-i18n-aria]").forEach(function (n) { n.setAttribute("aria-label", t(n.dataset.i18nAria)); });
     $$("[data-lang]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.lang === l)); });
-    renderVillages(); renderForm(); renderStatus(); renderNews();
+    renderVillages(); renderForm(); renderStatus(); renderNews(); renderNotices();
   }
 
   /* Copy */
@@ -863,6 +927,7 @@ footer { margin-top: 64px; padding-top: 22px; border-top: 1px solid var(--line);
 
   $("#year").textContent = new Date().getFullYear();
   applyLang(lang);
+  loadNotices();
   loadNews();
   setInterval(renderStatus, 60000);
 })();

@@ -1,0 +1,582 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="robots" content="noindex">
+<!-- Сторінка звертається лише до свого сервісу: стороннє сюди не завантажиться, назовні нічого не піде -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self'; connect-src https://ostolosh-notify.ostolosh.workers.dev; base-uri 'none'; form-action 'none'">
+<title>Повідомлення абонентам. Ostolosh.net</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&family=Unbounded:wght@500;600&display=swap">
+<style>
+[hidden] { display: none !important; }
+:root {
+  --bg: #F2F2F0; --surface: #FFFFFF; --ink: #111111; --muted: #595954; --line: #DAD9D3; --edge: #B4B2A6;
+  --accent: #FFD400; --accent-ink: #111111; --accent-soft: #FFF1A6; --accent-text: #7A5A00;
+  --focus: #111111; --ok: #17794A; --bad: #B3261E; --viber: #6A56E6;
+  --f-display: "Unbounded", "Onest", system-ui, sans-serif;
+  --f-body: "Onest", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0A0A0A; --surface: #151515; --ink: #F4F4F0; --muted: #A5A59C; --line: #2B2B27; --edge: #45453E;
+    --accent-ink: #0A0A0A; --accent-soft: #2B2400; --accent-text: #FFD400;
+    --focus: #FFD400; --ok: #5BD08F; --bad: #FF8A80; --viber: #8A78FF;
+    color-scheme: dark;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink); font: 400 16px/1.5 var(--f-body);
+  padding: 0 max(16px, env(safe-area-inset-right, 0px)) 64px max(16px, env(safe-area-inset-left, 0px));
+  -webkit-text-size-adjust: 100%;
+}
+.wrap { max-width: 600px; margin-inline: auto; }
+h1, h2, h3, p, fieldset { margin: 0; }
+h1, h2 { font-family: var(--f-display); font-weight: 600; line-height: 1.2; letter-spacing: -0.01em; text-wrap: balance; }
+h1 { font-size: 1.5rem; }
+h2 { font-size: 1.12rem; margin-bottom: 14px; }
+h3 { font: 600 1.02rem/1.35 var(--f-body); }
+a { color: inherit; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 6px; }
+
+.top { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-block: 18px 22px; }
+.brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; font: 600 1.05rem/1 var(--f-display); }
+.brand i { font-style: normal; color: var(--accent-text); }
+.brand svg { width: 32px; height: 32px; }
+.quiet { font: 500 0.95rem/1.2 var(--f-body); color: var(--muted); background: none; border: 0; padding: 10px 0; min-height: 44px; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.quiet:hover { color: var(--ink); }
+.btn { min-height: 48px; padding: 12px 20px; border-radius: 10px; border: 1px solid var(--edge); background: var(--surface); color: var(--ink); font: 600 1rem/1.2 var(--f-body); cursor: pointer; }
+.btn:hover { border-color: var(--ink); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.btn.primary:hover { border-color: var(--ink); }
+.btn:disabled { opacity: 0.6; cursor: default; }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-top: 16px; }
+section, #form { margin-top: 30px; }
+.muted { color: var(--muted); }
+.lead { margin-top: 8px; color: var(--muted); }
+
+.say { margin-top: 18px; padding: 12px 14px; border: 1px solid var(--edge); border-left-width: 5px; border-radius: 10px; background: var(--surface); }
+.say.ok { border-left-color: var(--ok); }
+.say.bad { border-left-color: var(--bad); }
+.say ol { margin: 8px 0 0; padding-left: 22px; }
+.say li + li { margin-top: 6px; }
+.say code { font: 600 0.95em/1 ui-monospace, Menlo, Consolas, monospace; }
+
+/* Чинні повідомлення виглядають так само, як банер на сайті */
+.notice { position: relative; overflow: hidden; padding: 16px; border: 1px solid var(--edge); border-radius: 14px; background: var(--surface); }
+.notice + .notice { margin-top: 12px; }
+.notice.outage, .notice.works { padding-top: 24px; }
+.notice.outage::before, .notice.works::before { content: ""; position: absolute; inset: 0 0 auto; height: 8px; background: repeating-linear-gradient(-45deg, #111 0 9px, #FFD400 9px 18px); }
+.notice.outage { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.notice.works { background: var(--accent-soft); }
+.notice.outage .muted { color: inherit; }
+.notice p { margin-top: 6px; white-space: pre-line; overflow-wrap: anywhere; }
+.notice .muted { font-size: 0.92rem; }
+.notice .trouble { margin-top: 12px; padding: 10px 12px; border-radius: 8px; background: var(--surface); color: var(--ink); border: 1px solid var(--edge); }
+
+fieldset { border: 0; padding: 0; min-width: 0; }
+.field { margin-top: 20px; }
+.field legend, .field > label:not(.check) { display: block; padding: 0; margin-bottom: 8px; font-weight: 600; }
+.field small { font-size: 0.9rem; font-weight: 400; color: var(--muted); }
+.pick { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.pick:focus-visible + span { outline: 3px solid var(--focus); outline-offset: 2px; }
+.kinds { display: grid; grid-template-columns: 1fr 1.15fr 1.25fr; gap: 3px; padding: 3px; border: 1px solid var(--edge); border-radius: 12px; background: var(--surface); }
+.kinds label { position: relative; display: grid; }
+.kinds span { display: grid; place-items: center; min-height: 48px; padding: 6px 4px; border-radius: 9px; text-align: center; font: 500 0.95rem/1.15 var(--f-body); color: var(--muted); cursor: pointer; }
+.kinds .pick:checked + span { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chips label { position: relative; }
+.chips span { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 15px; border: 1px solid var(--edge); border-radius: 999px; background: var(--surface); font-weight: 500; cursor: pointer; }
+.chips .pick:checked + span { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.chips .pick:checked + span::before { content: "✓"; margin-right: 7px; font-weight: 600; }
+textarea, input[type="datetime-local"], input[type="date"] {
+  display: block; width: 100%; min-height: 48px; padding: 11px 13px; border: 1px solid var(--edge); border-radius: 10px;
+  background: var(--surface); color: var(--ink); font: 400 1rem/1.45 var(--f-body); -webkit-appearance: none; appearance: none; text-align: left;
+}
+textarea { min-height: 104px; resize: vertical; }
+textarea::placeholder { color: var(--muted); opacity: 1; }
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 14px; margin-top: 20px; }
+.two .field { margin-top: 0; }
+.check { display: flex; align-items: center; gap: 11px; min-height: 44px; cursor: pointer; }
+.check input { flex: none; width: 22px; height: 22px; margin: 0; accent-color: var(--accent); }
+.err { margin-top: 8px; color: var(--bad); font-weight: 500; }
+[aria-invalid="true"] { border-color: var(--bad) !important; }
+
+.sent { list-style: none; margin: 0; padding: 0; }
+.sent li { padding: 16px 0; border-top: 1px solid var(--line); }
+.sent p { margin-top: 4px; white-space: pre-line; overflow-wrap: anywhere; }
+.sent .muted { font-size: 0.92rem; }
+.sent .trouble { margin-top: 10px; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--edge); background: var(--surface); }
+.sent > li > .row { margin-top: 4px; }
+
+dialog { width: min(100% - 24px, 520px); max-height: calc(100dvh - 24px); overflow: auto; padding: 22px 18px; border: 1px solid var(--edge); border-radius: 18px; background: var(--bg); color: var(--ink); }
+dialog h2:focus { outline: none; }
+dialog::backdrop { background: rgb(0 0 0 / .55); }
+dialog h3 { margin-top: 18px; }
+dialog h3 + p { margin-top: 4px; }
+dialog .muted { margin-top: 8px; font-size: 0.95rem; }
+.bubble { margin-top: 10px; padding: 12px 14px; border-radius: 4px 16px 16px; background: color-mix(in srgb, var(--viber) 16%, var(--surface)); white-space: pre-wrap; overflow-wrap: anywhere; }
+dialog textarea { min-height: 72px; }
+dialog .btn { flex: 1 1 auto; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="/" aria-label="Ostolosh.net, на сайт">
+      <svg viewBox="0 0 30 30" fill="none" aria-hidden="true"><rect width="30" height="30" rx="8" fill="#FFD400"/><path d="M5 20c4 0 5-10 10-10s6 10 10 10" stroke="#111" stroke-width="2.6" stroke-linecap="round"/><circle cx="5" cy="20" r="2.3" fill="#111"/><circle cx="15" cy="10" r="2.3" fill="#111"/><circle cx="25" cy="20" r="2.3" fill="#111"/></svg>
+      <span>ostolosh<i>.net</i></span>
+    </a>
+    <button type="button" class="quiet" id="signOut" hidden>Вийти</button>
+  </header>
+
+  <main>
+    <h1>Повідомлення абонентам</h1>
+
+    <div id="login" hidden>
+      <p class="lead">Звідси повідомлення йдуть у Viber-канал і на банер сайту. Увійти може лише власник.</p>
+      <div class="row"><button type="button" class="btn primary" id="signIn">Увійти через GitHub</button></div>
+      <div class="say bad" id="loginSay" role="alert" hidden></div>
+    </div>
+
+    <div id="app" hidden>
+      <p class="lead" id="channel">Перевіряю канал…</p>
+      <div class="say bad" id="setup" hidden>
+        <p><b>Viber-канал ще не підключено.</b> Поки що повідомлення з’являтимуться лише на сайті.</p>
+        <ol>
+          <li>У Viber відкрийте інформацію про канал, «Інструменти розробника», і скопіюйте маркер.</li>
+          <li>У <a href="https://dash.cloudflare.com/?to=/:account/workers-and-pages" target="_blank" rel="noopener">Cloudflare</a> відкрийте ostolosh-notify, Settings, Variables and Secrets і натисніть Add.</li>
+          <li>Виберіть тип Secret, назва <code>VIBER_TOKEN</code>, у Value вставте маркер. Натисніть Deploy.</li>
+        </ol>
+      </div>
+      <div class="say" id="say" role="status" hidden></div>
+
+      <section id="activeBox" aria-labelledby="activeT" hidden>
+        <h2 id="activeT">Зараз діє</h2>
+        <div id="active"></div>
+      </section>
+
+      <form id="form" novalidate>
+        <h2 id="formT">Нове повідомлення</h2>
+        <div class="say" id="replace" hidden><p id="replaceText"></p><button type="button" class="quiet" id="replaceStop">Не змінювати, написати нове</button></div>
+
+        <fieldset class="field">
+          <legend>Тип</legend>
+          <div class="kinds">
+            <label><input class="pick" type="radio" name="kind" value="outage" checked><span>Аварія</span></label>
+            <label><input class="pick" type="radio" name="kind" value="works"><span>Планові роботи</span></label>
+            <label><input class="pick" type="radio" name="kind" value="info"><span>Оголошення</span></label>
+          </div>
+        </fieldset>
+
+        <!-- Назви мають збігатися з VILLAGES в index.html сайту -->
+        <fieldset class="field" id="fVillages">
+          <legend>Села <small id="villagesHint"></small></legend>
+          <div class="chips">
+            <label><input class="pick" type="checkbox" id="all"><span>Усі села</span></label>
+            <label><input class="pick" type="checkbox" name="village" value="Нанково"><span>Нанково</span></label>
+            <label><input class="pick" type="checkbox" name="village" value="Нижнє Селище"><span>Нижнє Селище</span></label>
+            <label><input class="pick" type="checkbox" name="village" value="Копашново"><span>Копашново</span></label>
+            <label><input class="pick" type="checkbox" name="village" value="Хустець"><span>Хустець</span></label>
+            <label><input class="pick" type="checkbox" name="village" value="Лунка"><span>Лунка</span></label>
+          </div>
+          <p class="err" role="alert" hidden></p>
+        </fieldset>
+
+        <div class="two" id="worksTime">
+          <div class="field" id="fStarts"><label for="starts">Початок</label><input type="datetime-local" id="starts"><p class="err" role="alert" hidden></p></div>
+          <div class="field" id="fEnds"><label for="ends">Кінець</label><input type="datetime-local" id="ends"><p class="err" role="alert" hidden></p></div>
+        </div>
+
+        <div class="field" id="fText">
+          <label for="text" id="textLabel">Що сталося</label>
+          <textarea id="text" rows="4" maxlength="1500"></textarea>
+          <p class="err" role="alert" hidden></p>
+        </div>
+
+        <div class="field" id="fEta"><label for="eta">Плануємо відновити до <small>(необов’язково)</small></label><input type="datetime-local" id="eta"><p class="err" role="alert" hidden></p></div>
+
+        <fieldset class="field" id="fWhere">
+          <legend>Куди надіслати</legend>
+          <label class="check"><input type="checkbox" id="toViber" checked><span>Viber-канал</span></label>
+          <label class="check"><input type="checkbox" id="toSite" checked><span>Банер на сайті</span></label>
+          <p class="err" role="alert" hidden></p>
+        </fieldset>
+
+        <div class="field" id="fUntil"><label for="until">Показувати на сайті до</label><input type="date" id="until"><p class="err" role="alert" hidden></p></div>
+
+        <div class="row"><button type="submit" class="btn primary">Перевірити</button></div>
+      </form>
+
+      <section id="sentBox" aria-labelledby="sentT" hidden>
+        <h2 id="sentT">Раніше надіслані</h2>
+        <ul class="sent" id="sent"></ul>
+      </section>
+    </div>
+  </main>
+</div>
+
+<dialog id="ask" aria-labelledby="askT">
+  <h2 id="askT" tabindex="-1" autofocus></h2>
+  <div id="askExtra">
+    <label class="check"><input type="checkbox" id="askViber"><span>Написати про це у Viber-канал</span></label>
+    <div class="field" id="askMoreBox"><label for="askMore">Додати до повідомлення <small>(необов’язково)</small></label><textarea id="askMore" rows="2" maxlength="1000"></textarea></div>
+  </div>
+  <div id="askMessage">
+    <h3>У Viber-канал</h3>
+    <p class="bubble" id="askText"></p>
+    <p class="muted" id="askWho"></p>
+  </div>
+  <div id="askSite"><h3>На сайті</h3><p id="askSiteText"></p></div>
+  <p class="err" id="askSay" role="alert" hidden></p>
+  <div class="row"><button type="button" class="btn primary" id="askSend"></button><button type="button" class="btn" id="askBack">Назад</button></div>
+</dialog>
+
+<script>
+(() => {
+  "use strict";
+  if (location.protocol === "http:") return location.replace("https:" + location.href.slice(5)); // без HTTPS вхід не працює
+  const API = "https://ostolosh-notify.ostolosh.workers.dev"; // cloudflare/notify-worker.js
+  const AUTH = "https://sveltia-cms-auth.ostolosh.workers.dev"; // вхід через GitHub
+  const KEY = "ost-notify";
+
+  const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
+  const el = (tag, cls, ...kids) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...kids); return e; };
+  const button = (cls, text, run) => { const b = el("button", cls, text); b.type = "button"; b.onclick = run; return b; };
+  const store = { get: () => { try { return localStorage.getItem(KEY); } catch { return null; } }, set: (v) => { try { v ? localStorage.setItem(KEY, v) : localStorage.removeItem(KEY); } catch { /* приватний режим: вхід діє, доки відкрита сторінка */ } } };
+
+  let session = store.get();
+  let notices = [], channel = null;
+  let replacing = null; // повідомлення, замість якого піде нове
+  let draft = null; // те, що зараз у вікні перевірки
+
+  // ---------- час: завжди київський, хоч би де був телефон ----------
+  const TZ = ["Europe/Kyiv", "Europe/Kiev"].find((z) => { try { return new Intl.DateTimeFormat("uk", { timeZone: z }); } catch { return false; } });
+  const format = (o, l = "uk-UA") => new Intl.DateTimeFormat(l, { timeZone: TZ, ...o });
+  const DAY = format({ day: "numeric", month: "long" }), TIME = format({ hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+  const WALL = format({ dateStyle: "short", timeStyle: "short" }, "sv-SE");
+  const day = (ms) => DAY.format(ms), time = (ms) => TIME.format(ms);
+  const at = (ms) => (day(ms) === day(Date.now()) ? "" : day(ms) + ", ") + time(ms);
+  const range = (a, b) => `${day(a)}, ${time(a)}` + (day(a) === day(b) ? `–${time(b)}` : ` – ${day(b)}, ${time(b)}`);
+  const toField = (ms) => WALL.format(ms).replace(" ", "T"); // мілісекунди → «2026-12-30T14:05»
+  function fromField(v) {
+    const utc = Date.parse(v + "Z"), shift = (ms) => Date.parse(toField(ms) + "Z") - ms;
+    return utc ? utc - shift(utc - shift(utc)) : null;
+  }
+
+  // ---------- тексти ----------
+  const HEAD = { outage: "Аварія", works: "Планові роботи", info: "Оголошення" };
+  const FORM = {
+    outage: { label: "Що сталося", hint: "Пошкоджено кабель, інтернету немає." },
+    works: { label: "Що робимо", hint: "Міняємо обладнання. Інтернет може зникати на 10–15 хвилин." },
+    info: { label: "Текст оголошення", hint: "" },
+  };
+  const everywhere = (n) => !n.villages.length || n.villages.length === $$("[name=village]").length;
+  const where = (n) => (everywhere(n) ? "усі села" : n.villages.join(", "));
+  const timing = (n) => (n.kind === "works" ? range(n.starts, n.ends) : n.kind === "outage" && n.ends ? `Плануємо відновити до ${at(n.ends)}.` : "");
+
+  // Саме цей текст бачать у Viber
+  function compose(n) {
+    const again = n.closes ? ", оновлено" : "";
+    if (n.kind === "outage") return [`⚠️ Аварія${again}: ${where(n)}`, n.text, timing(n)].filter(Boolean).join("\n\n");
+    if (n.kind === "works") return [`🛠️ Планові роботи${again}: ${where(n)}\n${timing(n)}`, n.text].filter(Boolean).join("\n\n");
+    if (n.kind === "info") return [everywhere(n) ? "" : `📢 ${where(n)}`, n.text].filter(Boolean).join("\n\n");
+    return [n.head, n.text].filter(Boolean).join("\n\n");
+  }
+  function title(n) {
+    if (!HEAD[n.kind]) return n.message.split("\n")[0].replace(/^\S+ /, ""); // «✅ Інтернет відновлено: …»
+    return n.kind === "info" && everywhere(n) ? HEAD.info : `${HEAD[n.kind]}: ${where(n)}`;
+  }
+  // Чим закінчується повідомлення: назва кнопки, заголовок вікна, перший рядок у каналі
+  function ending(n) {
+    if (n.kind === "outage") return { button: "Інтернет відновлено", ask: "Інтернет відновлено?", kind: "fixed", head: `✅ Інтернет відновлено: ${where(n)}` };
+    if (n.kind === "info") return { button: "Прибрати із сайту", ask: "Прибрати оголошення із сайту?" };
+    if (n.starts > Date.now()) return { button: "Скасувати роботи", ask: "Скасувати планові роботи?", kind: "done", head: `🛠️ Планові роботи скасовано: ${where(n)}\n${timing(n)}` };
+    return { button: "Роботи завершено", ask: "Планові роботи завершено?", kind: "done", head: `✅ Планові роботи завершено: ${where(n)}` };
+  }
+  const people = (n) => `${n.toLocaleString("uk-UA")} ${{ one: "підписник", few: "підписники" }[new Intl.PluralRules("uk").select(n)] || "підписників"}`;
+
+  function viberProblem(e) {
+    if (e === "none") return "Маркер каналу ще не додано в Cloudflare.";
+    if (e === "offline") return "Viber не відповів.";
+    if (e === "noadmin") return "У каналі немає адміністратора, від імені якого можна писати.";
+    if (/^2 /.test(e)) return "Viber не прийняв маркер каналу. Скопіюйте його в каналі ще раз і замініть у Cloudflare.";
+    if (/^12 /.test(e)) return "Viber просить зачекати: забагато повідомлень поспіль. Спробуйте за хвилину.";
+    return `Відповідь Viber: ${e}.`;
+  }
+  const PROBLEM = {
+    offline: "Немає зв’язку із сервісом надсилання. Перевірте інтернет і натисніть ще раз: двічі повідомлення не надійде.",
+    signin: "Вхід застарів. Увійдіть ще раз, написане збережеться.",
+    time: "Цей час уже минув. Поверніться й виправте його.",
+    long: "Текст задовгий. Поверніться й скоротіть його.",
+  };
+  const problem = (e) => PROBLEM[e.message] || "Сервіс надсилання не спрацював. Спробуйте ще раз за хвилину.";
+
+  // ---------- сервіс ----------
+  async function api(path, body, token = session) {
+    let r;
+    try {
+      r = await fetch(API + path, {
+        method: body ? "POST" : "GET", body: body && JSON.stringify(body), signal: AbortSignal.timeout?.(75000),
+        headers: { Authorization: "Bearer " + token, ...(body && { "Content-Type": "application/json" }) },
+      });
+    } catch { throw new Error("offline"); }
+    const d = await r.json().catch(() => ({}));
+    if (r.ok) return d;
+    if (r.status === 401 && token === session) { signOut(); loginSay(PROBLEM.signin); }
+    throw Object.assign(new Error(d.error || "server"), { login: d.login });
+  }
+
+  // ---------- вхід ----------
+  const loginSay = (text) => { $("#loginSay").textContent = text; $("#loginSay").hidden = !text; };
+  function show() {
+    $("#login").hidden = !!session; $("#app").hidden = $("#signOut").hidden = !session;
+    if (session) load();
+  }
+  function signOut() { session = null; store.set(null); if ($("#ask").open) $("#ask").close(); show(); }
+  $("#signOut").onclick = () => { loginSay(""); signOut(); };
+
+  let popup = null;
+  $("#signIn").onclick = () => {
+    loginSay("");
+    popup = window.open(`${AUTH}/auth?provider=github&site_id=${location.hostname}&scope=repo`, "ost-github", "width=600,height=720");
+    if (!popup) loginSay("Браузер не дав відкрити вікно входу. Дозвольте спливні вікна для ostolosh.net і натисніть ще раз.");
+  };
+  addEventListener("message", async (e) => {
+    if (!popup || e.source !== popup || e.origin !== AUTH || typeof e.data !== "string") return;
+    if (e.data === "authorizing:github") return popup.postMessage(e.data, AUTH);
+    const m = /^authorization:github:(success|error):(.+)$/s.exec(e.data);
+    if (!m) return;
+    popup.close(); popup = null;
+    const d = JSON.parse(m[2]);
+    if (m[1] === "error") {
+      return loginSay(d.errorCode === "UNSUPPORTED_DOMAIN"
+        ? "Сервіс входу ще не знає про ostolosh.net. У Cloudflare відкрийте sveltia-cms-auth, Settings, Variables and Secrets і допишіть у ALLOWED_DOMAINS через кому: ostolosh.net"
+        : "GitHub не завершив вхід. Спробуйте ще раз.");
+    }
+    $("#signIn").disabled = true;
+    try {
+      // Токен GitHub потрібен лише тут, щоб підтвердити, хто входить. Сторінка його не зберігає
+      ({ session } = await api("/login", {}, d.token));
+      store.set(session); show();
+    } catch (err) {
+      loginSay(err.message === "noperm" ? `Обліковому запису GitHub «${err.login}» надсилати не дозволено.` : err.message === "offline" ? "Немає зв’язку із сервісом надсилання. Перевірте інтернет і спробуйте ще раз." : "Увійти не вдалося. Спробуйте ще раз за хвилину.");
+    } finally { $("#signIn").disabled = false; }
+  });
+
+  // ---------- стан ----------
+  async function load() {
+    const before = notices;
+    try {
+      const d = await api("/state");
+      if (d.session) { session = d.session; store.set(session); }
+      channel = d.channel;
+      if (notices === before) notices = d.notices; // поки чекали, могли щось надіслати: тоді в нас новіший список
+      render();
+    } catch (e) {
+      if (session && !channel) $("#channel").textContent = e.message === "offline" ? "Немає зв’язку із сервісом надсилання. Перевірте інтернет." : "Сервіс надсилання не відповідає. Оновіть сторінку за хвилину.";
+    }
+  }
+  // Повернулися на вкладку, наприклад з Cloudflare: показуємо свіжий стан
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && session && !$("#ask").open) load(); });
+
+  function say(kind, text) { const s = $("#say"); s.className = "say " + kind; s.textContent = text; s.hidden = !text; }
+
+  function render() {
+    const off = channel?.error === "none";
+    $("#setup").hidden = !off;
+    $("#channel").textContent = off ? "" : channel.error ? `Канал зараз недоступний. ${viberProblem(channel.error)}` : `Канал «${channel.title}», ${people(channel.count)}`;
+    if ($("#toViber").disabled !== off) { $("#toViber").disabled = off; $("#toViber").checked = !off; }
+    const order = ["outage", "works", "info"], active = notices.filter((n) => n.active), old = notices.filter((n) => !n.active);
+    active.sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind)); // як на сайті: спершу аварії
+    $("#activeBox").hidden = !active.length; $("#active").replaceChildren(...active.map(activeCard));
+    $("#sentBox").hidden = !old.length; $("#sent").replaceChildren(...old.map(sentRow));
+  }
+
+  function describe(n) {
+    const places = [n.viber === "ok" && "Viber", n.site && "сайт"].filter(Boolean).join(" і ");
+    const parts = [el("h3", "", title(n))];
+    const lines = [n.text, timing(n)].filter(Boolean);
+    parts.push(...(n.kind === "works" ? lines.reverse() : lines).map((x) => el("p", "", x)));
+    parts.push(el("p", "muted", `${places ? "Надіслано" : "Написано"} ${day(n.sent) === day(Date.now()) ? "о " : ""}${at(n.sent)}${places && `: ${places}`}`));
+    if (n.active && n.site) {
+      if (n.kind === "outage" && n.ends && n.ends < Date.now()) parts.push(el("p", "muted", "Цей час уже минув, тому на сайті його не видно."));
+      if (n.kind === "outage") parts.push(el("p", "muted", `Якщо не закрити, банер зникне сам: ${at(n.hide)}`));
+      if (n.kind === "info") parts.push(el("p", "muted", `На сайті до кінця дня ${day(n.ends)}`));
+    }
+    if (n.viber === "failed" || n.viber === "unknown") {
+      const again = button("btn", "Надіслати у Viber ще раз", async () => {
+        again.disabled = true;
+        try { ({ notices } = await api("/retry", { id: n.id })); report(n.id); render(); } catch (e) { again.disabled = false; say("bad", problem(e)); }
+      });
+      parts.push(el("div", "trouble", el("p", "", viberState(n)), el("div", "row", again)));
+    } else if (n.viber === "sending") parts.push(el("p", "muted", "Viber ще приймає повідомлення."));
+    return parts;
+  }
+  const viberState = (n) => (n.viber === "failed" ? `У Viber не надіслано. ${viberProblem(n.error)}` : "Viber не підтвердив надсилання. Подивіться в канал: якщо повідомлення там є, повторювати не треба.");
+
+  function activeCard(n) {
+    return el("article", "notice " + n.kind, ...describe(n), el("div", "row", button("btn", ending(n).button, () => finish(n)), button("btn", "Змінити", () => fill(n, true))));
+  }
+  function sentRow(n) {
+    const li = el("li", "", ...describe(n));
+    if (HEAD[n.kind]) li.append(el("div", "row", button("quiet", "Використати знову", () => fill(n, false))));
+    return li;
+  }
+
+  // ---------- форма ----------
+  const kind = () => $("[name=kind]:checked").value;
+  const picked = () => $$("[name=village]:checked").map((c) => c.value);
+
+  function sync() {
+    const k = kind(), info = k === "info";
+    $("#worksTime").hidden = k !== "works"; $("#fEta").hidden = k !== "outage";
+    $("#fUntil").hidden = !info || !$("#toSite").checked;
+    $("#textLabel").textContent = FORM[k].label; $("#text").placeholder = FORM[k].hint;
+    $("#villagesHint").textContent = info ? "(якщо не вибрати, то для всіх)" : "";
+    $("#all").checked = picked().length === $$("[name=village]").length;
+  }
+  $("#all").onchange = () => { $$("[name=village]").forEach((c) => (c.checked = $("#all").checked)); };
+  $("#form").addEventListener("change", (e) => {
+    const starts = fromField($("#starts").value), ends = fromField($("#ends").value);
+    if (e.target.id === "starts" && starts && !(ends > starts)) $("#ends").value = toField(starts + 2 * 3600e3);
+    sync(); clearErrors();
+  });
+  $("#form").addEventListener("input", clearErrors);
+
+  function clearErrors() { $$("#form .err").forEach((p) => (p.hidden = true)); $$("#form [aria-invalid]").forEach((i) => i.removeAttribute("aria-invalid")); }
+  function wrong(field, text) {
+    const box = $(field), p = box.querySelector(".err"), input = box.querySelector("textarea, input");
+    p.textContent = text; p.hidden = false; input.setAttribute("aria-invalid", "true"); input.focus();
+    box.scrollIntoView({ block: "center" });
+    return null;
+  }
+
+  function read() {
+    clearErrors();
+    const now = Date.now(), k = kind(), site = $("#toSite").checked, toViber = $("#toViber").checked && !$("#toViber").disabled;
+    const n = { kind: k, villages: picked(), text: $("#text").value.trim(), site, closes: replacing?.id };
+    if (k !== "info" && !n.villages.length) return wrong("#fVillages", "Виберіть хоча б одне село.");
+    if (k === "works") {
+      n.starts = fromField($("#starts").value); n.ends = fromField($("#ends").value);
+      if (!n.starts) return wrong("#fStarts", "Укажіть, коли почнуться роботи.");
+      if (!n.ends) return wrong("#fEnds", "Укажіть, коли закінчаться роботи.");
+      if (n.ends <= n.starts) return wrong("#fEnds", "Кінець має бути пізніше за початок.");
+      if (n.ends <= now) return wrong("#fEnds", "Цей час уже минув.");
+    }
+    if (k === "info" && !n.text) return wrong("#fText", "Напишіть текст оголошення.");
+    if (k === "outage" && $("#eta").value) {
+      n.ends = fromField($("#eta").value);
+      if (n.ends <= now) return wrong("#fEta", "Цей час уже минув. Виберіть пізніший або очистьте поле.");
+    }
+    if (!site && !toViber) return wrong("#fWhere", "Виберіть хоча б одне місце.");
+    if (k === "info" && site) {
+      n.ends = fromField($("#until").value + "T23:59");
+      if (!n.ends || n.ends <= now) return wrong("#fUntil", "Виберіть сьогоднішню або пізнішу дату.");
+    }
+    n.message = toViber ? compose(n) : "";
+    return n;
+  }
+  $("#form").addEventListener("submit", (e) => { e.preventDefault(); const n = read(); if (n) ask({ n }); });
+
+  const nextWeek = () => toField(Date.now() + 7 * 864e5).slice(0, 10);
+  function reset() {
+    replacing = null; $("#replace").hidden = true; $("#formT").textContent = "Нове повідомлення";
+    $("#form").reset(); $("#toViber").checked = !$("#toViber").disabled; $("#until").value = nextWeek(); clearErrors(); sync();
+  }
+  // Заповнити форму з уже надісланого: щоб змінити його (replace) або написати схоже
+  function fill(n, replace) {
+    reset();
+    $(`[name=kind][value=${n.kind}]`).checked = true;
+    $$("[name=village]").forEach((c) => (c.checked = n.villages.includes(c.value)));
+    $("#text").value = n.text;
+    if (replace) {
+      replacing = n;
+      if (n.kind === "works") { $("#starts").value = toField(n.starts); $("#ends").value = toField(n.ends); }
+      if (n.kind === "outage" && n.ends > Date.now()) $("#eta").value = toField(n.ends);
+      if (n.kind === "info") $("#until").value = toField(n.ends).slice(0, 10);
+      $("#toSite").checked = !!n.site;
+      $("#formT").textContent = "Змінити повідомлення";
+      $("#replaceText").textContent = "Нове повідомлення замінить на сайті те, що діє зараз. У Viber-каналі попереднє залишиться.";
+      $("#replace").hidden = false;
+    }
+    sync(); say("", "");
+    $("#form").scrollIntoView(); $("#text").focus({ preventScroll: true });
+  }
+  $("#replaceStop").onclick = reset;
+
+  // ---------- перевірка й надсилання ----------
+  // draft: { n } — нове повідомлення з форми; { old, end } — закриваємо чинне
+  let last = {}; // той самий вміст іде з тим самим id, тож повторна спроба після обриву не надішле його двічі
+  function ask(d) {
+    draft = d; askSay("");
+    const off = channel?.error === "none";
+    $("#askT").textContent = d.old ? d.end.ask : "Перевірте перед надсиланням";
+    $("#askExtra").hidden = !d.old || !d.end.kind || off;
+    $("#askViber").checked = !!d.end?.kind && !off; $("#askMore").value = "";
+    drawAsk(); $("#ask").showModal(); $("#ask").scrollTop = 0;
+  }
+  function finish(old) { ask({ old, end: ending(old) }); }
+
+  function drawAsk() {
+    const { old, end } = draft;
+    if (old) {
+      draft.n = $("#askViber").checked ? { kind: end.kind, head: end.head, villages: old.villages, text: $("#askMore").value.trim(), site: false, closes: old.id } : null;
+      if (draft.n) draft.n.message = compose(draft.n);
+    }
+    const n = draft.n, stays = !old && n.site;
+    $("#askMoreBox").hidden = !n;
+    $("#askMessage").hidden = !n?.message; $("#askText").textContent = n?.message || "";
+    $("#askWho").textContent = (channel?.count ? `Побачать ${people(channel.count)}. ` : "") + "Після надсилання відкликати його звідси не можна.";
+    $("#askSite").hidden = old ? !old.site : !stays && !replacing?.site;
+    $("#askSiteText").textContent = old || !stays ? "Банер зникне."
+      : (replacing?.site ? "Банер зміниться й буде" : "Банер буде") + " вгорі сторінки " + ({ outage: "доти, доки ви не натиснете «Інтернет відновлено».", works: `до кінця робіт: ${at(n.ends)}.` }[n.kind] || `до кінця дня ${day(n.ends)}.`);
+    $("#askSend").textContent = !old || n ? "Надіслати" : "Прибрати";
+  }
+  $("#askViber").onchange = $("#askMore").oninput = drawAsk;
+  $("#askBack").onclick = () => $("#ask").close();
+  $("#ask").addEventListener("cancel", (e) => { if ($("#askSend").disabled) e.preventDefault(); });
+  function askSay(text) { $("#askSay").textContent = text; $("#askSay").hidden = !text; }
+
+  $("#askSend").onclick = async () => {
+    const { n, old } = draft, name = $("#askSend").textContent;
+    $("#askSend").disabled = $("#askBack").disabled = true; $("#askSend").textContent = n ? "Надсилаю…" : "Прибираю…"; askSay("");
+    try {
+      if (n) {
+        const same = JSON.stringify(n);
+        if (last.same !== same) last = { same, id: crypto.randomUUID() };
+        const { head, ...body } = n;
+        ({ notices } = await api("/send", { ...body, id: last.id }));
+        report(last.id, old); last = {};
+      } else {
+        ({ notices } = await api("/close", { id: old.id }));
+        say("ok", old.site ? "Банер прибрано із сайту." : "Повідомлення закрито.");
+      }
+      $("#ask").close(); render();
+      if (!old || replacing?.id === old.id) reset();
+      $("#say").scrollIntoView({ block: "center" });
+    } catch (e) { askSay(problem(e)); } finally {
+      $("#askSend").disabled = $("#askBack").disabled = false; $("#askSend").textContent = name;
+    }
+  };
+
+  // Що вийшло насправді: про Viber судимо з відповіді сервісу
+  function report(id, closed) {
+    const n = notices.find((x) => x.id === id), site = closed ? closed.site && "Банер прибрано." : n.site && "На сайті вже видно.";
+    if (n.viber === "failed" || n.viber === "unknown") return say("bad", [viberState(n), site].filter(Boolean).join(" "));
+    say("ok", [n.viber === "ok" ? "Надіслано у Viber-канал." : n.viber && "Viber ще приймає повідомлення.", site].filter(Boolean).join(" "));
+  }
+
+  if (!$("#until").value) $("#until").value = nextWeek();
+  addEventListener("pageshow", sync); // браузер міг повернути в поля написане до перезавантаження
+  sync(); show();
+})();
+</script>
+</body>
+</html>
