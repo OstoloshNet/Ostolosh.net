@@ -241,6 +241,7 @@ dialog .btn { flex: 1 1 auto; }
 <script>
 (() => {
   "use strict";
+  if (location.protocol === "http:") return location.replace("https:" + location.href.slice(5)); // без HTTPS вхід не працює
   const API = "https://ostolosh-notify.ostolosh.workers.dev"; // cloudflare/notify-worker.js
   const AUTH = "https://sveltia-cms-auth.ostolosh.workers.dev"; // вхід через GitHub
   const KEY = "ost-notify";
@@ -399,11 +400,11 @@ dialog .btn { flex: 1 1 auto; }
   }
 
   function describe(n) {
-    const places = [n.message && "Viber", n.site && "сайт"].filter(Boolean).join(" і ");
+    const places = [n.viber === "ok" && "Viber", n.site && "сайт"].filter(Boolean).join(" і ");
     const parts = [el("h3", "", title(n))];
     const lines = [n.text, timing(n)].filter(Boolean);
     parts.push(...(n.kind === "works" ? lines.reverse() : lines).map((x) => el("p", "", x)));
-    parts.push(el("p", "muted", `Надіслано ${day(n.sent) === day(Date.now()) ? "о " : ""}${at(n.sent)}: ${places}`));
+    parts.push(el("p", "muted", `${places ? "Надіслано" : "Написано"} ${day(n.sent) === day(Date.now()) ? "о " : ""}${at(n.sent)}${places && `: ${places}`}`));
     if (n.active && n.site) {
       if (n.kind === "outage" && n.ends && n.ends < Date.now()) parts.push(el("p", "muted", "Цей час уже минув, тому на сайті його не видно."));
       if (n.kind === "outage") parts.push(el("p", "muted", `Якщо не закрити, банер зникне сам: ${at(n.hide)}`));
