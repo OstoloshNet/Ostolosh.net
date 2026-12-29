@@ -27,6 +27,7 @@
 ### Як змінити
 
 * **Інший канал:** посилання `viberUrl` і кнопка `viberBtn` в `index.html`, новий `VIBER_TOKEN` у Cloudflare.
+* **Інша спільнота:** посилання `talkUrl` і кнопка `talkBtn` в `index.html`. Сервіс туди нічого не надсилає.
 * **Нове село:** список `VILLAGES` в `index.html` і така сама назва в `admin/index.html`.
 * **Дати доступ ще комусь:** додати номер облікового запису GitHub в `ADMINS` у `cloudflare/notify-worker.js`. Номер показує `https://api.github.com/users/ім’я`.
 * **Оновити код сервісу:** у Cloudflare відкрити `ostolosh-notify`, Edit code, вставити вміст `cloudflare/notify-worker.js` і натиснути Deploy. Секрети й база залишаться.
