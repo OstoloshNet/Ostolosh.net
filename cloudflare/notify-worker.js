@@ -4,9 +4,9 @@
 //   GET  /notices  що зараз показувати на сайті (відкрито для всіх)
 //   POST /login    токен входу GitHub → власний токен сторінки: діє 90 днів і вміє лише надсилати повідомлення
 //   GET  /state    канал Viber і останні повідомлення
-//   POST /send     нове повідомлення
+//   POST /send     нове повідомлення; разом з ним можна закрити попереднє
 //   POST /retry    ще раз надіслати у Viber те, що не дійшло
-//   POST /close    прибрати банер без повідомлення в канал
+//   POST /close    закрити повідомлення, нічого не пишучи в канал
 //   /viber         адреса для службових подій каналу: без неї Viber не дозволяє публікувати. Самих подій Worker не читає
 //
 // Settings → Bindings: DB — база D1 «ostolosh-notify» (таблиця створюється сама під час входу).
@@ -26,6 +26,7 @@ const SCHEMA = `CREATE TABLE IF NOT EXISTS notices (
   id TEXT PRIMARY KEY,     -- дає сторінка: повторний запит із тим самим id не надсилається вдруге
   kind TEXT NOT NULL,      -- outage аварія, works планові роботи, info оголошення, fixed відновлено, done роботи завершено
   villages TEXT NOT NULL,  -- JSON: назви сіл
+  streets TEXT NOT NULL DEFAULT '{}', -- JSON: село → його вулиці; якщо села тут немає, то все село
   text TEXT NOT NULL,
   starts INTEGER,          -- час усюди в мілісекундах
   ends INTEGER,            -- кінець робіт або коли плануємо відновити
@@ -121,13 +122,19 @@ async function deliver(env, id, text, hook) {
 // ---------- повідомлення ----------
 class Invalid extends Error {}
 
+function text(x, max) { const s = typeof x === "string" ? x.trim() : ""; if (s.length > max) throw new Invalid("long"); return s; }
+function uuid(x) { if (!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(x)) throw new Invalid("id"); return x; }
+function places(d) {
+  const names = (x, max) => (Array.isArray(x) ? x : []).map((s) => text(s, max)).filter(Boolean).slice(0, 100);
+  const villages = names(d.villages, 40);
+  return { villages, streets: Object.fromEntries(villages.map((v) => [v, names(d.streets?.[v], 80)]).filter(([, list]) => list.length)) };
+}
+
 function parse(d) {
-  const text = (x, max) => { const s = typeof x === "string" ? x.trim() : ""; if (s.length > max) throw new Invalid("long"); return s; };
   const time = (x) => (Number.isSafeInteger(x) && x > 0 ? x : null);
   const now = Date.now(), n = {
-    id: uuid(d.id), kind: d.kind, text: text(d.text, MAX.text), message: text(d.message, MAX.message),
-    villages: (Array.isArray(d.villages) ? d.villages : []).map((v) => text(v, 40)).filter(Boolean).slice(0, 30),
-    starts: time(d.starts), ends: time(d.ends), site: d.site === true ? 1 : 0, sent: now, closes: d.closes ? uuid(d.closes) : "",
+    id: uuid(d.id), kind: d.kind, ...places(d), text: text(d.text, MAX.text), message: text(d.message, MAX.message),
+    starts: time(d.starts), ends: time(d.ends), site: d.site === true ? 1 : 0, sent: now,
   };
   if (!n.message && !n.site) throw new Invalid("nowhere");
   if (n.kind === "outage") n.hide = Math.max(now, n.ends || 0) + FORGOTTEN;
@@ -137,15 +144,22 @@ function parse(d) {
   else throw new Invalid("kind");
   return n;
 }
-function uuid(x) { if (!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(x)) throw new Invalid("id"); return x; }
+// Закрити повідомлення. left: інтернет відновили не всюди, тож для решти місць воно діє далі
+function end(env, id, left) {
+  if (!left) return env.DB.prepare("UPDATE notices SET closed = ? WHERE id = ? AND closed IS NULL").bind(Date.now(), uuid(id));
+  const rest = places(left);
+  if (!rest.villages.length) throw new Invalid("left"); // порожній список означав би «усі села»
+  return env.DB.prepare("UPDATE notices SET villages = ?, streets = ?, message = ? WHERE id = ? AND closed IS NULL")
+    .bind(JSON.stringify(rest.villages), JSON.stringify(rest.streets), text(left.message, MAX.message), uuid(id));
+}
 
 const actions = {
   async "/send"(env, d, hook) {
     const n = parse(d);
     const [added] = await env.DB.batch([
-      env.DB.prepare("INSERT INTO notices (id, kind, villages, text, starts, ends, sent, site, hide, message, viber, tried) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (id) DO NOTHING")
-        .bind(n.id, n.kind, JSON.stringify(n.villages), n.text, n.starts, n.ends, n.sent, n.site, n.hide, n.message, n.message ? "sending" : null, n.sent),
-      env.DB.prepare("UPDATE notices SET closed = ? WHERE id = ? AND closed IS NULL").bind(n.sent, n.closes), // нове повідомлення замість цього
+      env.DB.prepare("INSERT INTO notices (id, kind, villages, streets, text, starts, ends, sent, site, hide, message, viber, tried) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (id) DO NOTHING")
+        .bind(n.id, n.kind, JSON.stringify(n.villages), JSON.stringify(n.streets), n.text, n.starts, n.ends, n.sent, n.site, n.hide, n.message, n.message ? "sending" : null, n.sent),
+      ...(d.closes ? [end(env, d.closes, d.left)] : []),
     ]);
     if (added.meta.changes && n.message) await deliver(env, n.id, n.message, hook); // changes 0: телефон повторив запит, який уже дійшов
   },
@@ -156,11 +170,11 @@ const actions = {
     if (n) await deliver(env, d.id, n.message, hook);
   },
   async "/close"(env, d) {
-    await env.DB.prepare("UPDATE notices SET closed = ? WHERE id = ? AND closed IS NULL").bind(Date.now(), uuid(d.id)).run();
+    await end(env, d.id, d.left).run();
   },
 };
 
-const row = (n) => ({ ...n, villages: JSON.parse(n.villages) });
+const row = (n) => ({ ...n, villages: JSON.parse(n.villages), streets: JSON.parse(n.streets) });
 
 // для сторінки надсилання: усе чинне й останні 20
 async function list(env) {
@@ -170,7 +184,7 @@ async function list(env) {
 }
 // для сайту: аварії, потім роботи, потім оголошення
 async function shown(env) {
-  const { results } = await env.DB.prepare("SELECT kind, villages, text, starts, ends, sent FROM notices WHERE site = 1 AND closed IS NULL AND hide > ? ORDER BY CASE kind WHEN 'outage' THEN 0 WHEN 'works' THEN 1 ELSE 2 END, sent DESC LIMIT 10").bind(Date.now()).all();
+  const { results } = await env.DB.prepare("SELECT kind, villages, streets, text, starts, ends, sent FROM notices WHERE site = 1 AND closed IS NULL AND hide > ? ORDER BY CASE kind WHEN 'outage' THEN 0 WHEN 'works' THEN 1 ELSE 2 END, sent DESC LIMIT 10").bind(Date.now()).all();
   return results.map(row);
 }
 
