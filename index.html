@@ -121,7 +121,7 @@ h1, h2 { font-family: var(--f-display); font-weight: 600; text-wrap: balance; le
 .notice.outage { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 .notice.outage :focus-visible { outline-color: var(--accent-ink); }
 .notice.works { background: var(--accent-soft); }
-.notice h2 { font: 600 1.12rem/1.35 var(--f-body); letter-spacing: 0; }
+.notice h2 { font: 600 1.12rem/1.35 var(--f-body); letter-spacing: 0; overflow-wrap: anywhere; }
 .notice p { margin-top: 6px; max-width: 75ch; white-space: pre-line; overflow-wrap: anywhere; }
 
 /* Buttons */
@@ -719,15 +719,20 @@ footer { margin-top: 64px; padding-top: 22px; border-top: 1px solid var(--line);
     if (n.kind === "outage" && n.ends > Date.now()) return t("nEta", { t: (dayOf(n.ends) === dayOf(Date.now()) ? "" : dayOf(n.ends) + ", ") + timeOf(n.ends) });
     return "";
   }
+  /* "вул. Калигорінчево, Храмова": the word is not repeated and never ends a line. The same is done in admin/index.html */
+  function streetLine(list) {
+    return list.map(function (s, i) { return s.replace(/^вул\. /, i && list[i - 1].indexOf("вул. ") === 0 ? "" : "вул.\u00a0"); }).join(", ");
+  }
   function renderNotices() {
     var box = $("#notices"), names = { outage: "nOutage", works: "nWorks", info: "nInfo" };
     box.textContent = "";
     notices.forEach(function (n) {
       if (!names[n.kind] || (n.kind !== "outage" && n.ends <= Date.now())) return;
-      var all = !n.villages.length || n.villages.length === VILLAGES.length;
+      var streets = n.streets || {};
+      var all = !n.villages.length || (n.villages.length === VILLAGES.length && !Object.keys(streets).length);
       var where = all ? (n.kind === "info" ? "" : t("nAll")) : n.villages.map(function (name) {
         var v = VILLAGES.filter(function (x) { return x.n.uk === name; })[0];
-        return v ? v.n[lang] : name;
+        return (v ? v.n[lang] : name) + (streets[name] ? " (" + streetLine(streets[name]) + ")" : "");
       }).join(", ");
       var card = el("div", "notice " + n.kind), when = noticeTime(n);
       card.appendChild(el("h2", "", t(names[n.kind]) + (where ? ": " + where : "")));

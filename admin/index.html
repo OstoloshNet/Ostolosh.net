@@ -39,9 +39,10 @@ body {
 .wrap { max-width: 600px; margin-inline: auto; }
 h1, h2, h3, p, fieldset { margin: 0; }
 h1, h2 { font-family: var(--f-display); font-weight: 600; line-height: 1.2; letter-spacing: -0.01em; text-wrap: balance; }
+h2:focus { outline: none; }
 h1 { font-size: 1.5rem; }
 h2 { font-size: 1.12rem; margin-bottom: 14px; }
-h3 { font: 600 1.02rem/1.35 var(--f-body); }
+h3 { font: 600 1.02rem/1.35 var(--f-body); overflow-wrap: anywhere; }
 a { color: inherit; }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 6px; }
 
@@ -92,15 +93,31 @@ fieldset { border: 0; padding: 0; min-width: 0; }
 .kinds .pick:checked + span { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .chips label { position: relative; }
-.chips span { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 15px; border: 1px solid var(--edge); border-radius: 999px; background: var(--surface); font-weight: 500; cursor: pointer; }
-.chips .pick:checked + span { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
-.chips .pick:checked + span::before { content: "✓"; margin-right: 7px; font-weight: 600; }
-textarea, input[type="datetime-local"], input[type="date"] {
+.chips span, .chips button { position: relative; display: inline-flex; align-items: center; min-height: 44px; padding: 8px 15px; border: 1px solid var(--edge); border-radius: 999px; background: var(--surface); color: var(--ink); font: 500 1rem/1.3 var(--f-body); text-align: left; overflow-wrap: anywhere; cursor: pointer; }
+/* Позначка займає частину відступів: ширина кнопки не змінюється, і сусідні не зсуваються під пальцем */
+.chips .pick:checked + span, .chips [aria-pressed="true"] { padding-inline: 23px 7px; background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.chips .pick:checked + span::before, .chips [aria-pressed="true"]::before { content: "✓"; position: absolute; left: 8px; font-size: 0.7rem; font-weight: 600; }
+.phrases { margin-bottom: 10px; }
+.phrases button { padding-inline: 12px; border-radius: 10px; font-size: 0.92rem; }
+.phrases [aria-pressed="true"] { padding-inline: 19px 5px; }
+.phrases [aria-pressed="true"]::before { left: 5px; font-size: 0.65rem; }
+.streets { border: 1px solid var(--edge); border-radius: 12px; background: var(--surface); }
+.streets details:not([hidden]) ~ details { border-top: 1px solid var(--line); }
+.streets summary { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 10px 14px; border-radius: 12px; list-style: none; cursor: pointer; }
+.streets summary::-webkit-details-marker { display: none; }
+.streets summary div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.streets summary::after { content: ""; flex: none; width: 8px; height: 8px; margin: -4px 4px 0 0; border: solid var(--muted); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.streets [open] summary::after { margin-top: 4px; transform: rotate(-135deg); }
+.streets .in { padding: 4px 14px 14px; }
+.streets .in > label { display: block; margin: 16px 0 6px; font-size: 0.95rem; }
+.own { display: flex; gap: 8px; }
+.own input { flex: 1; min-width: 0; }
+textarea, input[type="text"], input[type="datetime-local"], input[type="date"] {
   display: block; width: 100%; min-height: 48px; padding: 11px 13px; border: 1px solid var(--edge); border-radius: 10px;
   background: var(--surface); color: var(--ink); font: 400 1rem/1.45 var(--f-body); -webkit-appearance: none; appearance: none; text-align: left;
 }
 textarea { min-height: 104px; resize: vertical; }
-textarea::placeholder { color: var(--muted); opacity: 1; }
+textarea::placeholder, input::placeholder { color: var(--muted); opacity: 1; }
 .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 14px; margin-top: 20px; }
 .two .field { margin-top: 0; }
 .check { display: flex; align-items: center; gap: 11px; min-height: 44px; cursor: pointer; }
@@ -115,14 +132,15 @@ textarea::placeholder { color: var(--muted); opacity: 1; }
 .sent .trouble { margin-top: 10px; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--edge); background: var(--surface); }
 .sent > li > .row { margin-top: 4px; }
 
-dialog { width: min(100% - 24px, 520px); max-height: calc(100dvh - 24px); overflow: auto; padding: 22px 18px; border: 1px solid var(--edge); border-radius: 18px; background: var(--bg); color: var(--ink); }
-dialog h2:focus { outline: none; }
+dialog { width: min(100% - 24px, 520px); max-height: calc(100dvh - 24px); overflow: auto; scroll-padding-bottom: 96px; padding: 22px 18px 0; border: 1px solid var(--edge); border-radius: 18px; background: var(--bg); color: var(--ink); }
 dialog::backdrop { background: rgb(0 0 0 / .55); }
 dialog h3 { margin-top: 18px; }
 dialog h3 + p { margin-top: 4px; }
 dialog .muted { margin-top: 8px; font-size: 0.95rem; }
 .bubble { margin-top: 10px; padding: 12px 14px; border-radius: 4px 16px 16px; background: color-mix(in srgb, var(--viber) 16%, var(--surface)); white-space: pre-wrap; overflow-wrap: anywhere; }
-dialog textarea { min-height: 72px; }
+dialog textarea { min-height: 72px; max-height: 40dvh; field-sizing: content; }
+dialog fieldset + div { margin-top: 10px; }
+dialog .foot { position: sticky; bottom: 0; margin: 18px -18px 0; padding: 14px 18px 18px; border-top: 1px solid var(--line); background: var(--bg); }
 dialog .btn { flex: 1 1 auto; }
 </style>
 </head>
@@ -163,7 +181,7 @@ dialog .btn { flex: 1 1 auto; }
       </section>
 
       <form id="form" novalidate>
-        <h2 id="formT">Нове повідомлення</h2>
+        <h2 id="formT" tabindex="-1">Нове повідомлення</h2>
         <div class="say" id="replace" hidden><p id="replaceText"></p><button type="button" class="quiet" id="replaceStop">Не змінювати, написати нове</button></div>
 
         <fieldset class="field">
@@ -175,7 +193,7 @@ dialog .btn { flex: 1 1 auto; }
           </div>
         </fieldset>
 
-        <!-- Назви мають збігатися з VILLAGES в index.html сайту -->
+        <!-- Назви мають збігатися з VILLAGES в index.html сайту й зі STREETS нижче -->
         <fieldset class="field" id="fVillages">
           <legend>Села <small id="villagesHint"></small></legend>
           <div class="chips">
@@ -189,6 +207,12 @@ dialog .btn { flex: 1 1 auto; }
           <p class="err" role="alert" hidden></p>
         </fieldset>
 
+        <fieldset class="field" id="fStreets" hidden>
+          <legend>Вулиці <small>(якщо не все село)</small></legend>
+          <div class="streets" id="streets"></div>
+          <input type="text" id="kept" hidden>
+        </fieldset>
+
         <div class="two" id="worksTime">
           <div class="field" id="fStarts"><label for="starts">Початок</label><input type="datetime-local" id="starts"><p class="err" role="alert" hidden></p></div>
           <div class="field" id="fEnds"><label for="ends">Кінець</label><input type="datetime-local" id="ends"><p class="err" role="alert" hidden></p></div>
@@ -196,7 +220,8 @@ dialog .btn { flex: 1 1 auto; }
 
         <div class="field" id="fText">
           <label for="text" id="textLabel">Що сталося</label>
-          <textarea id="text" rows="4" maxlength="1500"></textarea>
+          <div class="chips phrases" id="phrases" role="group" aria-label="Готові речення"></div>
+          <textarea id="text" rows="4" maxlength="1500" placeholder="Виберіть готове або напишіть своє"></textarea>
           <p class="err" role="alert" hidden></p>
         </div>
 
@@ -224,9 +249,14 @@ dialog .btn { flex: 1 1 auto; }
 
 <dialog id="ask" aria-labelledby="askT">
   <h2 id="askT" tabindex="-1" autofocus></h2>
+  <fieldset class="field" id="askPlacesBox"><legend>Де відновлено <small>(де ще ні, зніміть позначку)</small></legend><div class="chips" id="askPlaces"></div></fieldset>
   <div id="askExtra">
     <label class="check"><input type="checkbox" id="askViber"><span>Написати про це у Viber-канал</span></label>
-    <div class="field" id="askMoreBox"><label for="askMore">Додати до повідомлення <small>(необов’язково)</small></label><textarea id="askMore" rows="2" maxlength="1000"></textarea></div>
+    <div class="field" id="askMoreBox">
+      <label for="askMore">Текст <small>(необов’язково)</small></label>
+      <div class="chips phrases" id="askPhrases" role="group" aria-label="Готові речення"></div>
+      <textarea id="askMore" rows="2" maxlength="1000"></textarea>
+    </div>
   </div>
   <div id="askMessage">
     <h3>У Viber-канал</h3>
@@ -235,7 +265,7 @@ dialog .btn { flex: 1 1 auto; }
   </div>
   <div id="askSite"><h3>На сайті</h3><p id="askSiteText"></p></div>
   <p class="err" id="askSay" role="alert" hidden></p>
-  <div class="row"><button type="button" class="btn primary" id="askSend"></button><button type="button" class="btn" id="askBack">Назад</button></div>
+  <div class="row foot"><button type="button" class="btn primary" id="askSend"></button><button type="button" class="btn" id="askBack">Назад</button></div>
 </dialog>
 
 <script>
@@ -245,6 +275,25 @@ dialog .btn { flex: 1 1 auto; }
   const API = "https://ostolosh-notify.ostolosh.workers.dev"; // cloudflare/notify-worker.js
   const AUTH = "https://sveltia-cms-auth.ostolosh.workers.dev"; // вхід через GitHub
   const KEY = "ost-notify";
+
+  // Вулиці кожного села. Назва з малої літери друкується як є, до решти додається «вул.»
+  const STREETS = {
+    "Нанково": "Баландова, Березник, Беружицька, Глибока, Гризанівська, Данчуська, Джерельна, Дружби, Дубровки, Зелена, Лісна, Мелишній, Миру, Молодіжна, Перемоги, Польова, Полянки, Романіївська, Росадинці, Садова, Спортивна, Тиха, Учительська, Харастейнова, Цегельна, Центральна, Шуткуська, урочище Глибокий",
+    "Нижнє Селище": "Августина Волошина, Демократична, Захисників України, Зелена, Івана Пацкана, Івана Франка, Межова, Миру, Молодіжна, Народна, Незалежна, Перемоги, Проектна, Садова, Спортивна, Тиха, Центральна, Шульги",
+    "Копашново": "Велика Хустецька, Верхні Лункурі, Верхній Грунь, Волоська, Галицуська, Дудови, Зелений Кут, Клопет, Клубна, Кошаново, Млака, Молодіжна, Нижні Лункурі, Нижній Грунь, Осуй, Пойниці, Попова Загорода, Поточина, Прибалтійська, Румунська, Тиха, Учительська, Центральна, Ярослава Мудрого",
+    "Хустець": "Верхні Заломи, Джороминт, Заподрини, Калигорінчево, Леворда, Нижні Заломи, Храмова, Хустець",
+    "Лунка": "Більцова, Велика Лунка, Глод, Дубник, Мала Лунка, Прислуп, Чункаш",
+  };
+  // Готові речення. Кожне закінчується крапкою або знаком оклику
+  const PHRASES = {
+    outage: ["Пошкоджено кабель.", "Збій обладнання.", "Розряджені акумулятори.", "Немає світла.", "Аварія на магістральній лінії."],
+    now: ["Запускаємо генератор.", "Уже ремонтуємо.", "Шукаємо причину."], // теж для аварії, але в повідомлення «Інтернет відновлено» не переходять
+    works: ["Міняємо обладнання.", "Переносимо кабель.", "Розширюємо мережу.", "Інтернету не буде.", "Інтернет може зникати.", "Дякуємо за розуміння."],
+    info: ["Нагадуємо про оплату за інтернет.", "Сплатити можна онлайн, у відділеннях пошти й на терміналах.", "Завтра в нас вихідний.", "Вітаємо зі святом!"],
+    fixed: ["Працюємо від генератора.", "Якщо інтернету ще немає, перезавантажте роутер.", "Дякуємо за терпіння."],
+    done: ["Якщо інтернету немає, перезавантажте роутер.", "Дякуємо за розуміння."],
+    cancelled: ["Про новий час повідомимо окремо.", "Дякуємо за розуміння."],
+  };
 
   const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
   const el = (tag, cls, ...kids) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...kids); return e; };
@@ -272,13 +321,11 @@ dialog .btn { flex: 1 1 auto; }
 
   // ---------- тексти ----------
   const HEAD = { outage: "Аварія", works: "Планові роботи", info: "Оголошення" };
-  const FORM = {
-    outage: { label: "Що сталося", hint: "Пошкоджено кабель, інтернету немає." },
-    works: { label: "Що робимо", hint: "Міняємо обладнання. Інтернет може зникати на 10–15 хвилин." },
-    info: { label: "Текст оголошення", hint: "" },
-  };
-  const everywhere = (n) => !n.villages.length || n.villages.length === $$("[name=village]").length;
-  const where = (n) => (everywhere(n) ? "усі села" : n.villages.join(", "));
+  const LABEL = { outage: "Що сталося", works: "Що робимо", info: "Текст оголошення" };
+  // «Хустець (вул. Калигорінчево, Храмова), Нанково». Так само в index.html сайту. \u00a0 не дає рядку розірватися після «вул.»
+  const line = (list) => list.map((s, i) => s.replace(/^вул\. /, i && list[i - 1].startsWith("вул. ") ? "" : "вул.\u00a0")).join(", ");
+  const everywhere = (n) => !n.villages.length || (n.villages.length === $$("[name=village]").length && !Object.keys(n.streets).length);
+  const where = (n) => (everywhere(n) ? "усі села" : n.villages.map((v) => (n.streets[v] ? `${v} (${line(n.streets[v])})` : v)).join(", "));
   const timing = (n) => (n.kind === "works" ? range(n.starts, n.ends) : n.kind === "outage" && n.ends ? `Плануємо відновити до ${at(n.ends)}.` : "");
 
   // Саме цей текст бачать у Viber
@@ -293,12 +340,17 @@ dialog .btn { flex: 1 1 auto; }
     if (!HEAD[n.kind]) return n.message.split("\n")[0].replace(/^\S+ /, ""); // «✅ Інтернет відновлено: …»
     return n.kind === "info" && everywhere(n) ? HEAD.info : `${HEAD[n.kind]}: ${where(n)}`;
   }
-  // Чим закінчується повідомлення: назва кнопки, заголовок вікна, перший рядок у каналі
+  // Чим закінчується повідомлення: назва кнопки, заголовок вікна, перший рядок у каналі, готовий текст
   function ending(n) {
-    if (n.kind === "outage") return { button: "Інтернет відновлено", ask: "Інтернет відновлено?", kind: "fixed", head: `✅ Інтернет відновлено: ${where(n)}` };
+    if (n.kind === "outage") return { button: "Інтернет відновлено", ask: "Інтернет відновлено?", kind: "fixed", head: (p) => `✅ Інтернет відновлено: ${where(p)}`, text: was(n.text), phrases: PHRASES.fixed };
     if (n.kind === "info") return { button: "Прибрати із сайту", ask: "Прибрати оголошення із сайту?" };
-    if (n.starts > Date.now()) return { button: "Скасувати роботи", ask: "Скасувати планові роботи?", kind: "done", head: `🛠️ Планові роботи скасовано: ${where(n)}\n${timing(n)}` };
-    return { button: "Роботи завершено", ask: "Планові роботи завершено?", kind: "done", head: `✅ Планові роботи завершено: ${where(n)}` };
+    if (n.starts > Date.now()) return { button: "Скасувати роботи", ask: "Скасувати планові роботи?", kind: "done", head: (p) => `🛠️ Планові роботи скасовано: ${where(p)}\n${timing(n)}`, phrases: PHRASES.cancelled };
+    return { button: "Роботи завершено", ask: "Планові роботи завершено?", kind: "done", head: (p) => `✅ Планові роботи завершено: ${where(p)}`, phrases: PHRASES.done };
+  }
+  // Про яку саме аварію йдеться, видно з її ж тексту
+  function was(text) {
+    const s = without(text, PHRASES.now);
+    return s && `Було: ${s.length > 300 ? s.slice(0, 300).replace(/\s+\S*$/, "") + "…" : s}\n`;
   }
   const people = (n) => `${n.toLocaleString("uk-UA")} ${{ one: "підписник", few: "підписники" }[new Intl.PluralRules("uk").select(n)] || "підписників"}`;
 
@@ -430,20 +482,87 @@ dialog .btn { flex: 1 1 auto; }
     return li;
   }
 
+  // Ряд кнопок-перемикачів: on(x) каже, чи вибрано, flip(x) перемикає. Той самий ряд лише оновлюємо, щоб не губився фокус
+  function toggles(box, items, label, on, flip) {
+    if (box.dataset.items !== items.join("\n")) {
+      box.dataset.items = items.join("\n");
+      box.replaceChildren(...items.map((x) => button("", label(x), () => flip(x))));
+    }
+    [...box.children].forEach((b, i) => b.setAttribute("aria-pressed", on(items[i])));
+  }
+
+  // ---------- готові речення ----------
+  // Вибрано те, що є в полі: натиснули — речення дописалося, ще раз — зникло. Решту тексту можна писати вручну
+  const without = (text, phrases) => phrases.reduce((s, p) => s.replace(p, ""), text).replace(/ {2,}/g, " ").replace(/ ?\n ?/g, "\n").trim();
+  function phrases(box, field, items, changed) {
+    toggles(box, items, (p) => p.replace(/\.$/, ""), (p) => field.value.includes(p), (p) => {
+      const s = field.value.replace(/ +$/, "");
+      field.value = s.includes(p) ? without(s, [p]) : s + (!s || s.endsWith("\n") ? "" : /[.!?…:;,]$/.test(s) ? " " : ". ") + p;
+      changed();
+    });
+  }
+  const offered = (k) => (k === "outage" ? [...PHRASES.outage, ...PHRASES.now] : PHRASES[k]);
+
+  // ---------- вулиці ----------
+  // Під кожним вибраним селом є рядок, який розкривається списком.
+  // #kept: браузер повертає в поля написане, коли знову відкриває сторінку. Вибір вулиць записано в таке саме поле, лише невидиме
+  let streets = {}; // село → вибрані вулиці; якщо села тут немає, то все село
+  const bare = (street) => street.replace(/^вул\. /, "");
+  const known = (v) => [...new Set([...(STREETS[v] || "").split(", ").filter(Boolean).map((s) => (/^\p{Lu}/u.test(s) ? "вул. " + s : s)), ...notices.flatMap((n) => n.streets[v] || [])])];
+  const rows = $$("[name=village]").map(({ value: v }, i) => {
+    const sum = el("span"), chips = el("div", "chips"), own = el("input");
+    Object.assign(own, { type: "text", id: "own" + i, maxLength: 80, placeholder: "біля школи", enterKeyHint: "done", autocomplete: "off" });
+    chips.setAttribute("role", "group"); chips.setAttribute("aria-label", "Вулиці: " + v);
+    const add = () => {
+      const more = own.value.split(",").map((s) => s.trim()).filter(Boolean).map((s) => known(v).find((k) => bare(k).toLowerCase() === bare(s).toLowerCase()) || s);
+      own.value = "";
+      if (!more.length) return;
+      const all = new Set([...(streets[v] || []), ...more]), list = known(v);
+      streets[v] = [...list.filter((s) => all.has(s)), ...[...all].filter((s) => !list.includes(s))]; // як у списку, вписані останніми
+      drawStreets();
+    };
+    own.onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); add(); } };
+    const label = el("label", "", "Немає в списку? Впишіть"); label.htmlFor = own.id;
+    const box = el("details", "", el("summary", "", el("div", "", el("b", "", v), ": ", sum)), el("div", "in", chips, label, el("div", "own", own, button("btn", "Додати", add))));
+    $("#streets").append(box);
+    return { v, box, sum, chips, own, add };
+  });
+  function drawStreets() {
+    const villages = $("#all").checked ? [] : picked();
+    streets = Object.fromEntries(villages.filter((v) => streets[v]?.length).map((v) => [v, streets[v]])); // прибрали село, то й вулиці його не потрібні
+    $("#kept").value = JSON.stringify(streets);
+    $("#fStreets").hidden = !villages.length;
+    for (const { v, box, sum, chips, own } of rows) {
+      box.hidden = !villages.includes(v);
+      if (box.hidden) { box.open = false; own.value = ""; continue; }
+      const mine = streets[v] || [], list = [...new Set([...known(v), ...mine])];
+      sum.textContent = mine.length ? line(mine) : "усе село"; sum.className = mine.length ? "" : "muted";
+      toggles(chips, list, bare, (s) => mine.includes(s), (s) => {
+        const now = streets[v] || [];
+        streets[v] = list.filter((x) => now.includes(x) !== (x === s));
+        drawStreets(); clearErrors();
+      });
+    }
+  }
+
   // ---------- форма ----------
   const kind = () => $("[name=kind]:checked").value;
   const picked = () => $$("[name=village]:checked").map((c) => c.value);
 
+  let shown = kind(); // тип, речення якого зараз під полем
   function sync() {
-    const k = kind(), info = k === "info";
+    const k = shown = kind(), info = k === "info";
     $("#worksTime").hidden = k !== "works"; $("#fEta").hidden = k !== "outage";
     $("#fUntil").hidden = !info || !$("#toSite").checked;
-    $("#textLabel").textContent = FORM[k].label; $("#text").placeholder = FORM[k].hint;
+    $("#textLabel").textContent = LABEL[k]; phrases($("#phrases"), $("#text"), offered(k), () => { sync(); clearErrors(); });
     $("#villagesHint").textContent = info ? "(якщо не вибрати, то для всіх)" : "";
-    $("#all").checked = picked().length === $$("[name=village]").length;
+    if (picked().length < rows.length) $("#all").checked = false;
+    drawStreets();
   }
   $("#all").onchange = () => { $$("[name=village]").forEach((c) => (c.checked = $("#all").checked)); };
+  $("#text").oninput = sync;
   $("#form").addEventListener("change", (e) => {
+    if (e.target.name === "kind") $("#text").value = without($("#text").value, offered(shown)); // до іншого типу ці речення не підходять
     const starts = fromField($("#starts").value), ends = fromField($("#ends").value);
     if (e.target.id === "starts" && starts && !(ends > starts)) $("#ends").value = toField(starts + 2 * 3600e3);
     sync(); clearErrors();
@@ -459,9 +578,9 @@ dialog .btn { flex: 1 1 auto; }
   }
 
   function read() {
-    clearErrors();
+    clearErrors(); rows.forEach((r) => r.add()); // назву могли вписати й не натиснути «Додати»
     const now = Date.now(), k = kind(), site = $("#toSite").checked, toViber = $("#toViber").checked && !$("#toViber").disabled;
-    const n = { kind: k, villages: picked(), text: $("#text").value.trim(), site, closes: replacing?.id };
+    const n = { kind: k, villages: picked(), streets, text: $("#text").value.trim(), site, closes: replacing?.id };
     if (k !== "info" && !n.villages.length) return wrong("#fVillages", "Виберіть хоча б одне село.");
     if (k === "works") {
       n.starts = fromField($("#starts").value); n.ends = fromField($("#ends").value);
@@ -495,6 +614,7 @@ dialog .btn { flex: 1 1 auto; }
     reset();
     $(`[name=kind][value=${n.kind}]`).checked = true;
     $$("[name=village]").forEach((c) => (c.checked = n.villages.includes(c.value)));
+    $("#all").checked = n.villages.length > 0 && everywhere(n); streets = n.streets;
     $("#text").value = n.text;
     if (replace) {
       replacing = n;
@@ -507,74 +627,95 @@ dialog .btn { flex: 1 1 auto; }
       $("#replace").hidden = false;
     }
     sync(); say("", "");
-    $("#form").scrollIntoView(); $("#text").focus({ preventScroll: true });
+    $("#form").scrollIntoView(); $("#formT").focus({ preventScroll: true });
   }
   $("#replaceStop").onclick = reset;
 
   // ---------- перевірка й надсилання ----------
-  // draft: { n } — нове повідомлення з форми; { old, end } — закриваємо чинне
+  // draft: { n } — нове повідомлення з форми; { old, end, still } — закриваємо чинне, still — місця, де інтернету ще немає
   let last = {}; // той самий вміст іде з тим самим id, тож повторна спроба після обриву не надішле його двічі
   function ask(d) {
-    draft = d; askSay("");
+    draft = d;
     const off = channel?.error === "none";
     $("#askT").textContent = d.old ? d.end.ask : "Перевірте перед надсиланням";
     $("#askExtra").hidden = !d.old || !d.end.kind || off;
-    $("#askViber").checked = !!d.end?.kind && !off; $("#askMore").value = "";
+    $("#askViber").checked = !!d.end?.kind && !off; $("#askMore").value = d.end?.text || "";
     drawAsk(); $("#ask").showModal(); $("#ask").scrollTop = 0;
   }
-  function finish(old) { ask({ old, end: ending(old) }); }
+  function finish(old) { ask({ old, end: ending(old), still: new Set() }); } // здебільшого відновлюють усюди
+
+  // Місця повідомлення поодинці: вулиця, а де їх не вказано, то село. gather збирає вибрані назад
+  const spots = (n) => n.villages.flatMap((v) => (n.streets[v] || [""]).map((s) => ({ v, s, name: !s ? v : n.villages.length > 1 ? `${v}, ${s}` : s })));
+  function gather(list) {
+    const p = { villages: [...new Set(list.map((x) => x.v))], streets: {} };
+    for (const { v, s } of list) if (s) (p.streets[v] ||= []).push(s);
+    return p;
+  }
 
   function drawAsk() {
-    const { old, end } = draft;
+    if ($("#askBack").disabled) return; // саме надсилаємо
+    const { old, end, still } = draft, all = old ? spots(old) : [];
+    let left; // решта місць, для яких аварія триває
+    $("#askPlacesBox").hidden = old?.kind !== "outage" || all.length < 2;
     if (old) {
-      draft.n = $("#askViber").checked ? { kind: end.kind, head: end.head, villages: old.villages, text: $("#askMore").value.trim(), site: false, closes: old.id } : null;
+      const back = gather(all.filter((x) => !still.has(x.name))), rest = gather(all.filter((x) => still.has(x.name)));
+      toggles($("#askPlaces"), all.map((x) => x.name), (x) => x, (x) => !still.has(x), (x) => { draft.still.delete(x) || draft.still.add(x); drawAsk(); });
+      if (end.phrases) phrases($("#askPhrases"), $("#askMore"), end.phrases, drawAsk);
+      if (still.size) left = { ...rest, message: old.message && compose({ ...old, ...rest }) };
+      const more = [$("#askMore").value.trim(), left && [`Ще без інтернету: ${where(rest)}.`, old.ends > Date.now() && timing(old)].filter(Boolean).join(" ")].filter(Boolean).join("\n\n");
+      draft.n = $("#askViber").checked ? { kind: end.kind, head: end.head(back), ...back, text: more, site: false, closes: old.id, left } : null;
       if (draft.n) draft.n.message = compose(draft.n);
+      draft.left = left;
     }
     const n = draft.n, stays = !old && n.site;
     $("#askMoreBox").hidden = !n;
     $("#askMessage").hidden = !n?.message; $("#askText").textContent = n?.message || "";
     $("#askWho").textContent = (channel?.count ? `Побачать ${people(channel.count)}. ` : "") + "Після надсилання відкликати його звідси не можна.";
     $("#askSite").hidden = old ? !old.site : !stays && !replacing?.site;
-    $("#askSiteText").textContent = old || !stays ? "Банер зникне."
+    $("#askSiteText").textContent = left ? `Банер залишиться для місць, де інтернету ще немає: ${where(left)}.` : old || !stays ? "Банер зникне."
       : (replacing?.site ? "Банер зміниться й буде" : "Банер буде") + " вгорі сторінки " + ({ outage: "доти, доки ви не натиснете «Інтернет відновлено».", works: `до кінця робіт: ${at(n.ends)}.` }[n.kind] || `до кінця дня ${day(n.ends)}.`);
-    $("#askSend").textContent = !old || n ? "Надіслати" : "Прибрати";
+    $("#askSend").textContent = !old || n ? "Надіслати" : left ? "Змінити" : "Прибрати";
+    const none = all.length > 0 && still.size === all.length;
+    if (none) $("#askMessage").hidden = $("#askSite").hidden = true;
+    $("#askSend").disabled = none; askSay(none ? "Виберіть хоча б одне місце, де інтернет уже є." : "");
   }
   $("#askViber").onchange = $("#askMore").oninput = drawAsk;
   $("#askBack").onclick = () => $("#ask").close();
-  $("#ask").addEventListener("cancel", (e) => { if ($("#askSend").disabled) e.preventDefault(); });
+  $("#ask").addEventListener("cancel", (e) => { if ($("#askBack").disabled) e.preventDefault(); });
   function askSay(text) { $("#askSay").textContent = text; $("#askSay").hidden = !text; }
 
   $("#askSend").onclick = async () => {
-    const { n, old } = draft, name = $("#askSend").textContent;
-    $("#askSend").disabled = $("#askBack").disabled = true; $("#askSend").textContent = n ? "Надсилаю…" : "Прибираю…"; askSay("");
+    const { n, old, left } = draft;
+    let trouble = "";
+    $("#askSend").disabled = $("#askBack").disabled = true; $("#askSend").textContent = n ? "Надсилаю…" : "Зачекайте…"; askSay("");
     try {
       if (n) {
         const same = JSON.stringify(n);
         if (last.same !== same) last = { same, id: crypto.randomUUID() };
         const { head, ...body } = n;
         ({ notices } = await api("/send", { ...body, id: last.id }));
-        report(last.id, old); last = {};
+        report(last.id, old, left); last = {};
       } else {
-        ({ notices } = await api("/close", { id: old.id }));
-        say("ok", old.site ? "Банер прибрано із сайту." : "Повідомлення закрито.");
+        ({ notices } = await api("/close", { id: old.id, left }));
+        say("ok", left ? "Збережено: для решти місць повідомлення діє далі." : old.site ? "Банер прибрано із сайту." : "Повідомлення закрито.");
       }
       $("#ask").close(); render();
       if (!old || replacing?.id === old.id) reset();
       $("#say").scrollIntoView({ block: "center" });
-    } catch (e) { askSay(problem(e)); } finally {
-      $("#askSend").disabled = $("#askBack").disabled = false; $("#askSend").textContent = name;
-    }
+    } catch (e) { trouble = problem(e); }
+    $("#askBack").disabled = false; drawAsk(); askSay(trouble); // поки чекали, текст могли змінити
   };
 
   // Що вийшло насправді: про Viber судимо з відповіді сервісу
-  function report(id, closed) {
-    const n = notices.find((x) => x.id === id), site = closed ? closed.site && "Банер прибрано." : n.site && "На сайті вже видно.";
+  function report(id, closed, left) {
+    const n = notices.find((x) => x.id === id), site = closed ? closed.site && (left ? "На сайті залишилися місця, де інтернету ще немає." : "Банер прибрано.") : n.site && "На сайті вже видно.";
     if (n.viber === "failed" || n.viber === "unknown") return say("bad", [viberState(n), site].filter(Boolean).join(" "));
     say("ok", [n.viber === "ok" ? "Надіслано у Viber-канал." : n.viber && "Viber ще приймає повідомлення.", site].filter(Boolean).join(" "));
   }
 
   if (!$("#until").value) $("#until").value = nextWeek();
-  addEventListener("pageshow", sync); // браузер міг повернути в поля написане до перезавантаження
+  // Браузер міг повернути в поля написане до перезавантаження
+  addEventListener("pageshow", () => { streets = JSON.parse($("#kept").value); sync(); });
   sync(); show();
 })();
 </script>
